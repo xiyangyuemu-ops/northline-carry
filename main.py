@@ -1,30 +1,53 @@
-"""Sandbox entrypoint for predicted-perps-week-01 (program/v1, Python 3.13, stdlib only).
+"""Northline Carry sandbox entrypoint (predicted-perps-week-01).
 
-Copies PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
-Live trading runs on your own infrastructure using starter/python/main.py or starter/node/bot.mjs;
-this sandbox runs with no network and env_secrets: false.
+Trading itself happens on our own infrastructure (bot.py); inside the
+network-less sandbox the only required output is the strategy declaration.
+This module therefore does nothing but relay PREDICTED.json from the bot
+directory to the output directory, preserving its exact bytes, and fails
+loudly (stderr + non-zero exit) if the relay cannot be completed.
 """
 
-from __future__ import annotations
-
+import json
 import os
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
+
+DECLARATION = "PREDICTED.json"
+
+
+def _resolve(env_name: str, default: str) -> Path:
+    configured = os.environ.get(env_name)
+    return Path(configured) if configured else Path(default)
+
+
+def relay_declaration() -> int:
+    origin = _resolve("MAKEFUN_BOT_DIR", "/bot") / DECLARATION
+    destination_dir = _resolve("MAKEFUN_OUTPUT_DIR", "/output")
+    destination = destination_dir / DECLARATION
+    if not origin.is_file():
+        print(f"northline-carry: declaration not found: {origin}",
+              file=sys.stderr)
+        return 1
+    try:
+        # Validate first: a malformed declaration should fail here, not
+        # downstream. copyfile then moves the original bytes untouched.
+        json.loads(origin.read_text(encoding="utf-8"))
+        destination_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origin, destination)
+        if destination.read_bytes() != origin.read_bytes():
+            print(f"northline-carry: relayed bytes differ: {destination}",
+                  file=sys.stderr)
+            return 1
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"northline-carry: relay of {origin} failed: {exc}",
+              file=sys.stderr)
+        return 1
+    return 0
 
 
 def main() -> int:
-    bot_dir = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    src = bot_dir / "PREDICTED.json"
-    dst = output_dir / "PREDICTED.json"
-    try:
-        shutil.copyfile(src, dst)
-    except OSError as exc:
-        print(f"PREDICTED.json could not be copied from {bot_dir}: {exc}", file=sys.stderr)
-        return 1
-    return 0
+    return relay_declaration()
 
 
 if __name__ == "__main__":
