@@ -117,11 +117,11 @@ def enter(st, equity, prices):
             res = place(st, sym, "crypto", side, qty=fmt_qty(qty, coin),
                         position_effect="open")
             order = res.get("order", {})
-            fq = float(order.get("filled_qty") or 0)
-            filled_qty += fq
-            remaining -= notional
-            if fq <= 0:
+            if order.get("status") not in ("accepted", "filled", "partially_filled"):
                 break
+            # Fills settle asynchronously; assume the slice fills for sizing.
+            filled_qty += qty
+            remaining -= notional
             time.sleep(1)
         if filled_qty > 0:
             stop = price * (1 - STOP_PCT) if mom > 0 else price * (1 + STOP_PCT)
