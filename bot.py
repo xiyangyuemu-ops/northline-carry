@@ -68,7 +68,13 @@ def cancel_brackets():
             log(f"cancel failed {o.get('id')}: {e}")
 
 
-def fmt_qty(q):
+QTY_INC = {"BTC": 0.00001, "ETH": 0.0001, "HYPE": 0.01, "NEAR": 0.1,
+           "SOL": 0.01, "XRP": 1.0, "ZEC": 0.01}
+
+
+def fmt_qty(q, coin=None):
+    inc = QTY_INC.get(coin, 0.0001)
+    q = math.floor(q / inc) * inc
     return f"{q:.6f}".rstrip("0").rstrip(".") or "0"
 
 
@@ -108,7 +114,7 @@ def enter(st, equity, prices):
         while remaining > equity * 0.02:
             notional = min(remaining, equity * SLICE_FRAC)
             qty = notional / price
-            res = place(st, sym, "crypto", side, qty=fmt_qty(qty),
+            res = place(st, sym, "crypto", side, qty=fmt_qty(qty, coin),
                         position_effect="open")
             order = res.get("order", {})
             fq = float(order.get("filled_qty") or 0)
@@ -120,7 +126,7 @@ def enter(st, equity, prices):
         if filled_qty > 0:
             stop = price * (1 - STOP_PCT) if mom > 0 else price * (1 + STOP_PCT)
             place(st, sym, "crypto", "sell" if mom > 0 else "buy",
-                  qty=fmt_qty(filled_qty), otype="stop",
+                  qty=fmt_qty(filled_qty, coin), otype="stop",
                   stop_price=fmt_price(stop), position_effect="close")
     return True
 
