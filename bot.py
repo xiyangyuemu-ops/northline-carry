@@ -14,8 +14,7 @@ from datetime import datetime, timezone
 from bot_common import (account, cancel, http_json, load_state, log,
                         open_orders, place, positions, require_env, save_state)
 
-UNIVERSE = ["BTC", "ETH", "SOL", "HYPE", "XRP", "DOGE", "SUI", "LINK",
-            "AVAX", "NEAR", "ZEC", "LTC", "BCH", "ADA", "DOT", "UNI"]
+UNIVERSE = ["BTC", "ETH", "SOL", "HYPE", "XRP", "NEAR", "ZEC"]  # venue-listed perps
 GROSS = 2.4
 NAMES = 3
 SLICE_FRAC = 0.20          # per order, under 25% cap
