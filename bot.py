@@ -91,7 +91,7 @@ def enter(st, equity, prices):
         except Exception as e:
             log(f"momentum {coin} failed: {e}")
             continue
-        if mom is not None and 0.01 <= abs(mom) <= 0.12:
+        if mom is not None and 0.003 <= abs(mom) <= 0.15:
             scored.append((abs(mom), coin, mom))
     scored.sort(reverse=True)
     picks = scored[:NAMES]
